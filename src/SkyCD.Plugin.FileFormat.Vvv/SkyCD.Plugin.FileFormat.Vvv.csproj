@@ -18,9 +18,9 @@
         <AssemblyTitle>Virtual Volumes View</AssemblyTitle>
     </PropertyGroup>
     <PropertyGroup>
-        <Version>0.1.0</Version>
+        <Version>0.1.1</Version>
         <PackageId>SkyCD.Plugin.FileFormat.Vvv</PackageId>
-        <Description>Import Virtual Volumes View CSV or TSV exports and logical backups (.vvvbk). Original application https://www.fsoft.it/VVV/</Description>
+        <Description>Import Virtual Volumes View CSV or TSV exports and logical backups (.vvvbk).</Description>
         <PackageReadmeFile>README.md</PackageReadmeFile>
         <PackageLicenseFile>LICENSE</PackageLicenseFile>
         <PackageProjectUrl>https://github.com/SkyCD/SkyCD.Plugin.FileFormat.Vvv</PackageProjectUrl>
