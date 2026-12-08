@@ -7,7 +7,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.Plugin.FileFormat.Vvv.Exceptions;
-using SkyCD.Plugin.FileFormat.Csv.Parsing;
+using CsvHelper;
 using SkyCD.Plugin.FileFormat.Vvv.Models;
 
 namespace SkyCD.Plugin.FileFormat.Vvv.Parsing;
@@ -27,7 +27,7 @@ public static class VvvParser
     public const int PhysicalColumnCount = 7;
     public const int VirtualColumnCount = 6;
 
-    private static readonly char[] CandidateDelimiters = [',', '\t', '|'];
+    internal static IReadOnlyList<char> CandidateDelimiters { get; } = [',', '\t', '|'];
 
     private static readonly string[] PhysicalHeaders =
     [
@@ -73,7 +73,8 @@ public static class VvvParser
             throw new VvvMalformedException("input is empty.");
         }
 
-        var winner = await ResolveDelimiterAsync(text, cancellationToken);
+        var normalizedText = text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');
+        var winner = await ResolveDelimiterAsync(normalizedText, cancellationToken);
         var scope = winner.ColumnCount == PhysicalColumnCount ? VvvExportScope.Physical : VvvExportScope.Virtual;
 
         var header = DetectHeader(winner.Rows, scope, out var headerWarning);
@@ -125,10 +126,17 @@ public static class VvvParser
         foreach (var delimiter in CandidateDelimiters)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            List<List<string>> rows;
+            var rows = new List<List<string>>();
             try
             {
-                rows = await CsvParser.ReadAllRowsAsync(new StringReader(text), delimiter, cancellationToken);
+                using var csv = OpenCsv(text, delimiter, allowLineBreaks: true);
+                while (await csv.ReadAsync(cancellationToken))
+                {
+                    if (csv.FieldCount != 1 || !string.IsNullOrWhiteSpace(csv.GetString(0)))
+                    {
+                        rows.Add(ReadFields(csv));
+                    }
+                }
             }
             catch (Exception exception) when (exception is IOException or ArgumentException or InvalidOperationException)
             {
@@ -171,7 +179,20 @@ public static class VvvParser
         return headerWin ?? wins[0];
     }
 
-    private static bool MatchesHeaders(IReadOnlyList<string> firstRow, int columnCount)
+    internal static CsvReader OpenCsv(string text, char delimiter, bool allowLineBreaks) =>
+        CsvReader.Create(new StringReader(text), new CsvReaderOptions
+        {
+            Separator = delimiter,
+            HasHeader = false,
+            SkipEmptyLines = allowLineBreaks,
+            MalformedData = CsvMalformedDataHandling.Recover,
+            AllowLineBreaksInQuotes = allowLineBreaks
+        }, leaveOpen: false);
+
+    internal static List<string> ReadFields(CsvReader reader) =>
+        Enumerable.Range(0, reader.FieldCount).Select(reader.GetString).ToList();
+
+    internal static bool MatchesHeaders(IReadOnlyList<string> firstRow, int columnCount)
     {
         var expected = columnCount == PhysicalColumnCount ? PhysicalHeaders : VirtualHeaders;
         if (firstRow.Count != expected.Length)
