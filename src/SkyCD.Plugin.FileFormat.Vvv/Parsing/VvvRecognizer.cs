@@ -4,7 +4,6 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.Plugin.FileFormat.Csv.Parsing;
 
 namespace SkyCD.Plugin.FileFormat.Vvv.Parsing;
 
@@ -17,18 +16,6 @@ namespace SkyCD.Plugin.FileFormat.Vvv.Parsing;
 /// </summary>
 public static class VvvRecognizer
 {
-    private static readonly char[] CandidateDelimiters = [',', '\t', '|'];
-
-    private static readonly string[] PhysicalHeaders =
-    [
-        "Volume", "Path", "Name", "Size", "Ext", "Last modified", "Description"
-    ];
-
-    private static readonly string[] VirtualHeaders =
-    [
-        "Name", "Size", "Ext", "Last modified", "PhysicalPath", "Description"
-    ];
-
     private const int MaxProbeLines = 50;
     private const int MaxProbeBytes = 32768;
 
@@ -70,11 +57,15 @@ public static class VvvRecognizer
 
     private static bool ProbeCandidates(System.Collections.Generic.List<string> probe)
     {
-        foreach (var delimiter in CandidateDelimiters)
+        foreach (var delimiter in VvvParser.CandidateDelimiters)
         {
             var rows = probe
                 .Where(static line => !string.IsNullOrWhiteSpace(line))
-                .Select(line => CsvParser.ParseLine(line, delimiter))
+                .Select(line =>
+                {
+                    using var csv = VvvParser.OpenCsv(line, delimiter, allowLineBreaks: false);
+                    return csv.Read() ? VvvParser.ReadFields(csv) : [];
+                })
                 .ToList();
             if (rows.Count == 0)
             {
@@ -92,8 +83,7 @@ public static class VvvRecognizer
                 continue;
             }
 
-            var expected = columnCount == VvvParser.PhysicalColumnCount ? PhysicalHeaders : VirtualHeaders;
-            if (expected.Where((header, index) => !rows[0][index].Equals(header, StringComparison.OrdinalIgnoreCase)).Any())
+            if (!VvvParser.MatchesHeaders(rows[0], columnCount))
             {
                 continue;
             }
