@@ -50,8 +50,7 @@ internal static class VvvBackupReader
         }
         catch (FbException exception)
         {
-            throw new VvvBackupMalformedException(
-                $"querying the VVV tables failed because the schema does not match a verified VVV backup. Details: {exception.Message}");
+            throw new VvvBackupSchemaQueryException(exception.Message);
         }
     }
 
@@ -162,7 +161,7 @@ internal static class VvvBackupReader
         {
             if (!tables.Contains(required))
             {
-                throw new VvvBackupMalformedException($"required table {required} is missing");
+                throw new VvvRequiredBackupTableMissingException(required);
             }
         }
     }
@@ -335,7 +334,7 @@ internal static class VvvBackupReader
         rowCount++;
         if (rowCount > VvvBackupLimits.MaxDatabaseRows)
         {
-            throw new VvvBackupLimitExceededException("the backup contains more than 2,000,000 catalog rows");
+            throw new VvvBackupRowLimitException();
         }
     }
 

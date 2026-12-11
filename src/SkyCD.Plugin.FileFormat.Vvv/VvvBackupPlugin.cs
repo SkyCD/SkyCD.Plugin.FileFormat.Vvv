@@ -35,7 +35,7 @@ public sealed class VvvBackupPlugin : IFileFormatPluginCapability
             cancellationToken.ThrowIfCancellationRequested();
             if (request.Source is null || !request.Source.CanRead)
             {
-                throw new VvvBackupMalformedException("the source stream is not readable");
+                throw new VvvUnreadableBackupException();
             }
 
             request.Progress?.Report(5);

@@ -148,14 +148,14 @@ public sealed class VvvParserTests
     [Fact]
     public async Task EmptyInput_ThrowsMalformed()
     {
-        await Assert.ThrowsAsync<VvvMalformedException>(() => ParseTextAsync(string.Empty));
+        await Assert.ThrowsAnyAsync<VvvMalformedException>(() => ParseTextAsync(string.Empty));
     }
 
     [Fact]
     public async Task NonUtf8Input_ThrowsMalformed()
     {
         using var stream = new MemoryStream([0x56, 0x6F, 0x6C, 0xFF, 0x0A]);
-        await Assert.ThrowsAsync<VvvMalformedException>(() => VvvParser.ParseAsync(stream));
+        await Assert.ThrowsAnyAsync<VvvMalformedException>(() => VvvParser.ParseAsync(stream));
     }
 
     [Fact]
