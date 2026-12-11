@@ -1,3 +1,7 @@
+using SkyCD.SDK.Localization;
+using SkyCD.SDK.Capabilities.Catalog;
+using System.Runtime.CompilerServices;
+using System.Collections.Generic;
 using System;
 using System.IO;
 using System.Linq;
@@ -13,8 +17,15 @@ namespace SkyCD.Plugin.FileFormat.Vvv;
 /// File format capability plugin for importing VVV (Virtual Volumes View)
 /// CSV/TSV exports (read-only).
 /// </summary>
-public sealed class VvvPlugin : IFileFormatPluginCapability, IContentAwareFileFormatCapability
+public sealed class VvvPlugin : IFileReader, IContentAwareFileFormatCapability
 {
+    public VvvPlugin(ITranslationRegistry registry)
+    {
+        ArgumentNullException.ThrowIfNull(registry);
+        registry.RegisterCatalog(new EmbeddedTranslationCatalog(typeof(VvvPlugin).Assembly,
+            "SkyCD.Plugin.FileFormat.Vvv.Translations."));
+    }
+
     public FileFormatDescriptor SupportedFormat =>
         new(
             FormatId: "vvv",
@@ -54,54 +65,24 @@ public sealed class VvvPlugin : IFileFormatPluginCapability, IContentAwareFileFo
         }
     }
 
-    public async Task<FileFormatReadResult> ReadAsync(
-        FileFormatReadRequest request,
-        CancellationToken cancellationToken = default)
+    public FileReadResult ReadAsync(string sourcePath, CancellationToken cancellationToken = default)
     {
-        try
-        {
-            // The parser itself validates the layout (uniform 6/7 columns,
-            // header vocabulary or numeric size shape), so explicit format
-            // selection also accepts headerless exports the recognizer skips.
-            request.Progress?.Report(10);
-
-            var parseResult = await VvvParser.ParseAsync(request.Source, cancellationToken);
-            request.Progress?.Report(50);
-
-            var exportName = !string.IsNullOrWhiteSpace(request.FileName)
-                ? Path.GetFileNameWithoutExtension(request.FileName)
-                : string.Empty;
-            var document = VvvHierarchyBuilder.Compose(parseResult, exportName);
-            request.Progress?.Report(100);
-
-            return new FileFormatReadResult
-            {
-                Success = true,
-                Payload = document
-            };
-        }
-        catch (OperationCanceledException)
-        {
-            throw;
-        }
-        catch (Exception exception)
-        {
-            return new FileFormatReadResult
-            {
-                Success = false,
-                Error = exception.Message
-            };
-        }
+        var metadata = new Dictionary<string, object?>(StringComparer.Ordinal);
+        return new FileReadResult(ReadRecordsAsync(sourcePath, metadata, cancellationToken), metadata);
     }
 
-    public Task<FileFormatWriteResult> WriteAsync(
-        FileFormatWriteRequest request,
-        CancellationToken cancellationToken = default)
+    private static async IAsyncEnumerable<CatalogRecord> ReadRecordsAsync(
+        string sourcePath, Dictionary<string, object?> metadata, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        return Task.FromResult(new FileFormatWriteResult
+        cancellationToken.ThrowIfCancellationRequested();
+        await using var stream = File.OpenRead(sourcePath);
+        var parsed = await VvvParser.ParseAsync(stream, cancellationToken);
+        var document = VvvHierarchyBuilder.Compose(parsed, Path.GetFileNameWithoutExtension(sourcePath));
+        metadata["importSummary"] = document.Summary;
+        foreach (var row in document.Rows)
         {
-            Success = false,
-            Error = "VVV export is not supported. Format is read-only."
-        });
+            cancellationToken.ThrowIfCancellationRequested();
+            yield return VvvRecordProjection.FromRow(row);
+        }
     }
 }
