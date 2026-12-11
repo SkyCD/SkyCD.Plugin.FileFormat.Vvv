@@ -591,7 +591,7 @@ internal static class VvvBackupHierarchyBuilder
         {
             if (_rows.Count >= VvvBackupLimits.MaxCatalogNodes)
             {
-                throw new VvvBackupLimitExceededException("the backup maps to more than 2,000,000 catalog nodes");
+                throw new VvvBackupNodeLimitException();
             }
 
             var nodeId = candidate;
@@ -615,7 +615,7 @@ internal static class VvvBackupHierarchyBuilder
         {
             if (_rows.Count >= VvvBackupLimits.MaxCatalogNodes)
             {
-                throw new VvvBackupLimitExceededException("the backup maps to more than 2,000,000 catalog nodes");
+                throw new VvvBackupNodeLimitException();
             }
 
             _rows.Add(new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)

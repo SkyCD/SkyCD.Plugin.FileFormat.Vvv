@@ -61,16 +61,16 @@ public static class VvvParser
         }
         catch (DecoderFallbackException exception)
         {
-            throw new VvvMalformedException($"input is not valid UTF-8: {exception.Message}");
+            throw new VvvInvalidUtf8Exception(exception.Message);
         }
         catch (IOException exception)
         {
-            throw new VvvMalformedException($"input cannot be read: {exception.Message}");
+            throw new VvvInputReadException(exception.Message);
         }
 
         if (string.IsNullOrWhiteSpace(text))
         {
-            throw new VvvMalformedException("input is empty.");
+            throw new VvvEmptyInputException();
         }
 
         var normalizedText = text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');

@@ -133,7 +133,7 @@ internal sealed class VvvBackupWorkspace : IDisposable
     {
         if (source.CanSeek && source.Length - source.Position > VvvBackupLimits.MaxBackupBytes)
         {
-            throw new VvvBackupLimitExceededException("the backup is larger than 4 GiB");
+            throw new VvvBackupSizeLimitException();
         }
 
         var buffer = ArrayPool<byte>.Shared.Rent(81920);
@@ -158,7 +158,7 @@ internal sealed class VvvBackupWorkspace : IDisposable
                 total += read;
                 if (total > VvvBackupLimits.MaxBackupBytes)
                 {
-                    throw new VvvBackupLimitExceededException("the backup is larger than 4 GiB");
+                    throw new VvvBackupSizeLimitException();
                 }
 
                 await target.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
@@ -166,7 +166,7 @@ internal sealed class VvvBackupWorkspace : IDisposable
 
             if (total == 0)
             {
-                throw new VvvBackupMalformedException("the backup stream is empty");
+                throw new VvvEmptyBackupException();
             }
         }
         finally
