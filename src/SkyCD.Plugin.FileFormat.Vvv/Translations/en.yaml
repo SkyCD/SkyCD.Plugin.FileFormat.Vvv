@@ -1,0 +1,22 @@
+exceptions:
+  sky_cd:
+    plugin:
+      file_format:
+        vvv:
+          exceptions:
+            vvv_ambiguous_format_exception: "The export does not identify a unique table layout."
+            vvv_backup_engine_unavailable_exception: "The Firebird engine needed to restore this backup is unavailable."
+            vvv_backup_missing_schema_version_exception: "A required part of the catalog is missing."
+            vvv_backup_node_limit_exception: "The catalog exceeds a supported processing limit."
+            vvv_backup_restore_failed_exception: "The catalog could not be read."
+            vvv_backup_row_limit_exception: "The catalog exceeds a supported processing limit."
+            vvv_backup_schema_query_exception: "The catalog could not be read."
+            vvv_backup_size_limit_exception: "The catalog exceeds a supported processing limit."
+            vvv_backup_unsupported_schema_exception: "The catalog format or version is unsupported."
+            vvv_empty_backup_exception: "The catalog contains no usable entries."
+            vvv_empty_input_exception: "The catalog contains no usable entries."
+            vvv_empty_report_exception: "The catalog contains no usable entries."
+            vvv_input_read_exception: "The catalog could not be read."
+            vvv_invalid_utf8_exception: "The export does not contain valid UTF-8 text."
+            vvv_required_backup_table_missing_exception: "A required part of the catalog is missing."
+            vvv_unreadable_backup_exception: "The catalog contains invalid data."

@@ -1,3 +1,6 @@
+using SkyCD.SDK.Capabilities.Catalog;
+using System.Runtime.CompilerServices;
+using System.Collections.Generic;
 using System;
 using System.IO;
 using System.Threading;
@@ -15,7 +18,7 @@ namespace SkyCD.Plugin.FileFormat.Vvv;
 /// embedded engine into a bounded temporary workspace; the source file and
 /// any existing catalog are never modified.
 /// </summary>
-public sealed class VvvBackupPlugin : IFileFormatPluginCapability
+public sealed class VvvBackupPlugin : IFileReader
 {
     public FileFormatDescriptor SupportedFormat =>
         new(
@@ -26,62 +29,26 @@ public sealed class VvvBackupPlugin : IFileFormatPluginCapability
             CanRead: true,
             CanWrite: false);
 
-    public async Task<FileFormatReadResult> ReadAsync(
-        FileFormatReadRequest request,
-        CancellationToken cancellationToken = default)
+    public FileReadResult ReadAsync(string sourcePath, CancellationToken cancellationToken = default)
     {
-        try
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            if (request.Source is null || !request.Source.CanRead)
-            {
-                throw new VvvUnreadableBackupException();
-            }
-
-            request.Progress?.Report(5);
-            var engine = VvvBackupEngineLocator.Resolve();
-
-            using var workspace = await VvvBackupWorkspace.CreateAsync(engine, request.Source, cancellationToken);
-            request.Progress?.Report(25);
-
-            var snapshot = await Task.Run(
-                () => VvvBackupReader.Read(workspace, cancellationToken),
-                cancellationToken);
-            request.Progress?.Report(75);
-
-            var document = VvvBackupHierarchyBuilder.Build(
-                snapshot,
-                request.FileName ?? request.SourcePath);
-            request.Progress?.Report(100);
-
-            return new FileFormatReadResult
-            {
-                Success = true,
-                Payload = document
-            };
-        }
-        catch (OperationCanceledException)
-        {
-            throw;
-        }
-        catch (Exception exception)
-        {
-            return new FileFormatReadResult
-            {
-                Success = false,
-                Error = exception.Message
-            };
-        }
+        var metadata = new Dictionary<string, object?>(StringComparer.Ordinal);
+        return new FileReadResult(ReadRecordsAsync(sourcePath, metadata, cancellationToken), metadata);
     }
 
-    public Task<FileFormatWriteResult> WriteAsync(
-        FileFormatWriteRequest request,
-        CancellationToken cancellationToken = default)
+    private static async IAsyncEnumerable<CatalogRecord> ReadRecordsAsync(
+        string sourcePath, Dictionary<string, object?> metadata, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        return Task.FromResult(new FileFormatWriteResult
+        cancellationToken.ThrowIfCancellationRequested();
+        await using var stream = File.OpenRead(sourcePath);
+        var engine = VvvBackupEngineLocator.Resolve();
+        using var workspace = await VvvBackupWorkspace.CreateAsync(engine, stream, cancellationToken);
+        var snapshot = await Task.Run(() => VvvBackupReader.Read(workspace, cancellationToken), cancellationToken);
+        var document = VvvBackupHierarchyBuilder.Build(snapshot, Path.GetFileName(sourcePath));
+        metadata["importSummary"] = document.Summary;
+        foreach (var row in document.Rows)
         {
-            Success = false,
-            Error = "VVV backup import is read-only."
-        });
+            cancellationToken.ThrowIfCancellationRequested();
+            yield return VvvRecordProjection.FromRow(row);
+        }
     }
 }

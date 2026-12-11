@@ -1,3 +1,7 @@
+using System.Collections.Generic;
+using System.Linq;
+using SkyCD.SDK.Capabilities.Catalog;
+using SkyCD.Plugin.FileFormat.Vvv.Exceptions;
 using System;
 using System.IO;
 using System.Text;
@@ -10,18 +14,14 @@ namespace SkyCD.Plugin.FileFormat.Vvv.Tests;
 
 public sealed class VvvDetectionTests
 {
-    private readonly VvvPlugin plugin = new();
+    private readonly VvvPlugin plugin = new(new RecordingTranslationRegistry());
 
-    private async Task<FileFormatReadResult> ReadFixtureAsync(string fileName)
+    private async Task<(IReadOnlyList<CatalogRecord> Rows, VvvImportSummary Summary)> ReadFixtureAsync(string fileName)
     {
         var fixturePath = Path.Combine(AppContext.BaseDirectory, "Fixtures", "Vvv", fileName);
-        await using var stream = File.OpenRead(fixturePath);
-        return await plugin.ReadAsync(new FileFormatReadRequest
-        {
-            Source = stream,
-            FormatId = "vvv",
-            FileName = fileName
-        });
+        var result = plugin.ReadAsync(fixturePath);
+        var rows = await result.Records.ToListAsync();
+        return (rows, Assert.IsType<VvvImportSummary>(result.Metadata["importSummary"]));
     }
 
     [Fact]
@@ -86,63 +86,39 @@ public sealed class VvvDetectionTests
     }
 
     [Fact]
-    public async Task ReadAsync_PhysicalExport_ReturnsRows()
+    public async Task ReadAsync_PhysicalExportReturnsRows()
     {
-        var result = await ReadFixtureAsync("physical-comma.csv");
+        var (rows, summary) = await ReadFixtureAsync("physical-comma.csv");
 
-        Assert.True(result.Success, result.Error);
-        var document = Assert.IsType<VvvReportDocument>(result.Payload);
-        Assert.Equal(8, document.Count);
-        Assert.Equal(VvvExportScope.Physical, document.Summary.Scope);
-        Assert.Equal(',', document.Summary.Delimiter);
-        Assert.True(document.Summary.HasHeader);
-        Assert.Equal(2, document.Summary.Volumes);
-        Assert.Equal(3, document.Summary.Files);
-        Assert.Equal(0, document.Summary.SkippedRows);
+        Assert.Equal(8, rows.Count);
+        Assert.Equal(2, rows.Count(row => row.Kind == CatalogRecordKind.Media));
+        Assert.Equal(VvvExportScope.Physical, summary.Scope);
+        Assert.Equal(',', summary.Delimiter);
+        Assert.True(summary.HasHeader);
+        Assert.Equal(2, summary.Volumes);
+        Assert.Equal(3, summary.Files);
+        Assert.Equal(0, summary.SkippedRows);
     }
 
     [Fact]
-    public async Task ReadAsync_HeaderlessExport_SucceedsByExplicitSelection()
+    public async Task ReadAsync_HeaderlessExportSucceedsByExplicitSelection()
     {
-        var result = await ReadFixtureAsync("physical-tab.tsv");
+        var (_, summary) = await ReadFixtureAsync("physical-tab.tsv");
 
-        Assert.True(result.Success, result.Error);
-        var document = Assert.IsType<VvvReportDocument>(result.Payload);
-        Assert.False(document.Summary.HasHeader);
-        Assert.Equal(2, document.Summary.Files);
+        Assert.False(summary.HasHeader);
+        Assert.Equal(2, summary.Files);
     }
 
     [Fact]
-    public async Task ReadAsync_VirtualExport_NamesRootAfterFile()
+    public async Task ReadAsync_VirtualExportNamesRootAfterFile()
     {
-        var result = await ReadFixtureAsync("virtual-comma.csv");
+        var (rows, summary) = await ReadFixtureAsync("virtual-comma.csv");
 
-        Assert.True(result.Success, result.Error);
-        var document = Assert.IsType<VvvReportDocument>(result.Payload);
-        Assert.Equal("virtual-comma", document.Rows[0]["name"]);
-        Assert.Equal(VvvExportScope.Virtual, document.Summary.Scope);
+        Assert.Equal("virtual-comma", rows[0].Name);
+        Assert.Equal(VvvExportScope.Virtual, summary.Scope);
     }
 
     [Fact]
-    public async Task ReadAsync_AmbiguousExport_ReturnsFailure()
-    {
-        var result = await ReadFixtureAsync("ambiguous.csv");
-
-        Assert.False(result.Success);
-        Assert.Contains("ambiguous", result.Error);
-    }
-
-    [Fact]
-    public async Task WriteAsync_IsNotSupported()
-    {
-        await using var target = new MemoryStream();
-        var result = await plugin.WriteAsync(new FileFormatWriteRequest
-        {
-            Target = target,
-            FormatId = "vvv",
-            Payload = new object()
-        });
-
-        Assert.False(result.Success);
-    }
+    public Task ReadAsync_AmbiguousExportPreservesTheParserError() =>
+        Assert.ThrowsAsync<VvvAmbiguousFormatException>(() => ReadFixtureAsync("ambiguous.csv"));
 }

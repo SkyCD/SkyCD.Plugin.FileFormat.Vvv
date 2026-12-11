@@ -1,0 +1,22 @@
+exceptions:
+  sky_cd:
+    plugin:
+      file_format:
+        vvv:
+          exceptions:
+            vvv_ambiguous_format_exception: "Eksporto lentelės struktūros negalima nustatyti vienareikšmiškai."
+            vvv_backup_engine_unavailable_exception: "Šiai atsarginei kopijai atkurti reikalingas „Firebird“ variklis nepasiekiamas."
+            vvv_backup_missing_schema_version_exception: "Trūksta būtinos katalogo dalies."
+            vvv_backup_node_limit_exception: "Katalogas viršija palaikomą apdorojimo ribą."
+            vvv_backup_restore_failed_exception: "Nepavyko nuskaityti katalogo."
+            vvv_backup_row_limit_exception: "Katalogas viršija palaikomą apdorojimo ribą."
+            vvv_backup_schema_query_exception: "Nepavyko nuskaityti katalogo."
+            vvv_backup_size_limit_exception: "Katalogas viršija palaikomą apdorojimo ribą."
+            vvv_backup_unsupported_schema_exception: "Katalogo formatas arba versija nepalaikoma."
+            vvv_empty_backup_exception: "Kataloge nėra tinkamų įrašų."
+            vvv_empty_input_exception: "Kataloge nėra tinkamų įrašų."
+            vvv_empty_report_exception: "Kataloge nėra tinkamų įrašų."
+            vvv_input_read_exception: "Nepavyko nuskaityti katalogo."
+            vvv_invalid_utf8_exception: "Eksporte nėra tinkamo UTF-8 teksto."
+            vvv_required_backup_table_missing_exception: "Trūksta būtinos katalogo dalies."
+            vvv_unreadable_backup_exception: "Kataloge yra netinkamų duomenų."
