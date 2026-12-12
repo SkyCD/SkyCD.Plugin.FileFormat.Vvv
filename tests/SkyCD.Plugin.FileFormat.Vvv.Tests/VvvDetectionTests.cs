@@ -110,11 +110,13 @@ public sealed class VvvDetectionTests
     }
 
     [Fact]
-    public async Task ReadAsync_VirtualExportNamesRootAfterFile()
+    public async Task ReadAsync_VirtualExportKeepsActualRoots()
     {
         var (rows, summary) = await ReadFixtureAsync("virtual-comma.csv");
 
-        Assert.Equal("virtual-comma", rows[0].Name);
+        Assert.Contains(rows, row => row.Name == "D:" && row.ParentId is null);
+        Assert.Contains(rows, row => row.Name == "E:" && row.ParentId is null);
+        Assert.DoesNotContain(rows, row => row.Name == "virtual-comma");
         Assert.Equal(VvvExportScope.Virtual, summary.Scope);
     }
 

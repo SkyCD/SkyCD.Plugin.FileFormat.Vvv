@@ -8,7 +8,7 @@ namespace SkyCD.Plugin.FileFormat.Vvv.Import;
 
 /// <summary>
 /// Maps parsed VVV entries onto catalog rows consumed by the normal catalog
-/// loader: one media node per physical volume (or one for a virtual export),
+/// loader: one media node per physical volume,
 /// synthesized folder nodes from exported paths, and one file row per entry.
 /// Node ids embed the volume and path, so repeated filenames on separate
 /// volumes stay distinct and re-imports map stably.
@@ -31,27 +31,30 @@ public static class VvvHierarchyBuilder
         foreach (var entry in parseResult.Entries)
         {
             var volume = parseResult.Scope == VvvExportScope.Physical ? entry.Volume : string.Empty;
-            if (!mediaIds.TryGetValue(volume, out var mediaId))
+            var mediaId = "vvv:virtual";
+            string? parentId = null;
+            if (parseResult.Scope == VvvExportScope.Physical && !mediaIds.TryGetValue(volume, out mediaId))
             {
                 mediaId = MakeUniqueNodeId(RootIdFor(volume), usedNodeIds);
                 mediaIds[volume] = mediaId;
                 volumes++;
 
-                var mediaName = parseResult.Scope == VvvExportScope.Physical
-                    ? volume
-                    : string.IsNullOrWhiteSpace(exportName) ? "VVV Virtual Export" : exportName;
                 rows.Add(new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
                 {
                     ["nodeId"] = mediaId,
                     ["parentId"] = null,
                     ["kind"] = "media",
-                    ["name"] = mediaName,
+                    ["name"] = volume,
                     ["sizeBytes"] = 0L,
                     ["properties"] = VvvMediaProperties(parseResult)
                 });
             }
 
-            var parentId = EnsureFolders(rows, mediaId, volume, entry.Path, folderNodeIds, usedNodeIds, ref folders);
+            if (parseResult.Scope == VvvExportScope.Physical)
+            {
+                parentId = mediaId;
+            }
+            parentId = EnsureFolders(rows, mediaId, parentId, volume, entry.Path, folderNodeIds, usedNodeIds, ref folders);
 
             var fileNodeId = MakeUniqueNodeId(
                 $"{mediaId}:{(entry.Path.Length == 0 ? string.Empty : Sanitize(entry.Path) + ":")}{Sanitize(entry.Name)}",
@@ -140,9 +143,10 @@ public static class VvvHierarchyBuilder
         return properties;
     }
 
-    private static string EnsureFolders(
+    private static string? EnsureFolders(
         List<Dictionary<string, object?>> rows,
         string mediaId,
+        string? parentId,
         string volume,
         string relativePath,
         Dictionary<string, string> folderNodeIds,
@@ -151,11 +155,10 @@ public static class VvvHierarchyBuilder
     {
         if (string.IsNullOrWhiteSpace(relativePath))
         {
-            return mediaId;
+            return parentId;
         }
 
         var segments = relativePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
-        var parentId = mediaId;
         var accumulated = new StringBuilder();
         foreach (var segment in segments)
         {
