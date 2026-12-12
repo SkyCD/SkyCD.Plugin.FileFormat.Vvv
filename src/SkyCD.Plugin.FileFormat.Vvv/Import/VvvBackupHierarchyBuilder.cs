@@ -38,8 +38,6 @@ internal static class VvvBackupHierarchyBuilder
 
     private sealed class Builder(VvvBackupSnapshot snapshot, string sourceName)
     {
-        private const string VirtualRootNodeId = "vvvbk:virtual";
-
         private readonly List<Dictionary<string, object?>> _rows = [];
         private readonly HashSet<string> _usedNodeIds = new(StringComparer.Ordinal);
         private readonly HashSet<long> _resolvingPaths = [];
@@ -290,28 +288,17 @@ internal static class VvvBackupHierarchyBuilder
                 virtualPathsById.TryAdd(path.Id, path);
             }
 
-            var properties = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
-            {
-                ["VvvScope"] = "Virtual",
-                ["VvvSource"] = sourceName,
-                ["VvvSchemaVersion"] = snapshot.SchemaVersion.ToString(CultureInfo.InvariantCulture),
-                ["Comment"] = "Virtual folder tree restored from the VVV backup."
-            };
-            var rootNodeId = NextNodeId(VirtualRootNodeId);
-            AddRow(rootNodeId, null, "media", "Virtual Folders", 0, properties);
-
             foreach (var path in snapshot.VirtualPaths.OrderBy(path => path.Id))
             {
-                EnsureVirtualPathNode(path.Id, rootNodeId, virtualPathsById, depth: 0);
+                EnsureVirtualPathNode(path.Id, virtualPathsById, depth: 0);
             }
 
             AddVirtualFolderReferences(virtualPathsById);
             AddVirtualFiles(virtualPathsById);
         }
 
-        private string EnsureVirtualPathNode(
+        private string? EnsureVirtualPathNode(
             long pathId,
-            string rootNodeId,
             Dictionary<long, VvvBackupVirtualPath> virtualPathsById,
             int depth)
         {
@@ -322,13 +309,13 @@ internal static class VvvBackupHierarchyBuilder
 
             if (!virtualPathsById.TryGetValue(pathId, out var path))
             {
-                return rootNodeId;
+                return null;
             }
 
             if (!_resolvingVirtualPaths.Add(pathId))
             {
-                Note($"Virtual folder {pathId} has a circular parent chain; it was attached to the virtual root.");
-                return rootNodeId;
+                Note($"Virtual folder {pathId} has a circular parent chain; it was placed at the catalog root.");
+                return null;
             }
 
             try
@@ -344,17 +331,17 @@ internal static class VvvBackupHierarchyBuilder
                     primaryParentId = null;
                 }
 
-                var parentNodeId = rootNodeId;
+                string? parentNodeId = null;
                 if (primaryParentId is long parentId)
                 {
                     if (depth >= VvvBackupLimits.MaxHierarchyDepth)
                     {
-                        Note($"Virtual folder {pathId} exceeds the hierarchy depth limit and was attached to the virtual root.");
+                        Note($"Virtual folder {pathId} exceeds the hierarchy depth limit and was placed at the catalog root.");
                         primaryParentId = null;
                     }
                     else
                     {
-                        parentNodeId = EnsureVirtualPathNode(parentId, rootNodeId, virtualPathsById, depth + 1);
+                        parentNodeId = EnsureVirtualPathNode(parentId, virtualPathsById, depth + 1);
                     }
                 }
 
