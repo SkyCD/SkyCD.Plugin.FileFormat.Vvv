@@ -19,7 +19,7 @@
         <AssemblyTitle>Virtual Volumes View</AssemblyTitle>
     </PropertyGroup>
     <PropertyGroup>
-        <Version>0.1.3</Version>
+        <Version>0.1.4</Version>
         <PackageId>SkyCD.Plugin.FileFormat.Vvv</PackageId>
         <Description>Import Virtual Volumes View CSV or TSV exports and logical backups (.vvvbk).</Description>
         <PackageReadmeFile>README.md</PackageReadmeFile>
