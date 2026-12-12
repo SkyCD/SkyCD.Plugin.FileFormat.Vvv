@@ -98,7 +98,11 @@ public sealed class VvvParserTests
         Assert.Equal("D:/Photos/2024", first.Path);
 
         var document = VvvHierarchyBuilder.Compose(result, "virtual-comma");
-        Assert.Equal("virtual-comma", document.Rows[0]["name"]);
+        var firstRoot = Assert.Single(document.Rows, row => (string)row["name"]! == "D:");
+        var secondRoot = Assert.Single(document.Rows, row => (string)row["name"]! == "E:");
+        Assert.Null(firstRoot["parentId"]);
+        Assert.Null(secondRoot["parentId"]);
+        Assert.DoesNotContain(document.Rows, row => (string)row["name"]! == "virtual-comma");
         Assert.Contains(document.Rows, row => string.Equals((string)row["name"]!, "Photos", StringComparison.Ordinal));
     }
 
