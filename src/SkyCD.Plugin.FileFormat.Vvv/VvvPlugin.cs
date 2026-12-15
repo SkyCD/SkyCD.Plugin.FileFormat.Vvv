@@ -1,3 +1,4 @@
+using SkyCD.SDK.Services;
 using SkyCD.SDK.Localization;
 using SkyCD.SDK.Capabilities.Catalog;
 using System.Runtime.CompilerServices;
@@ -19,7 +20,7 @@ namespace SkyCD.Plugin.FileFormat.Vvv;
 /// </summary>
 public sealed class VvvPlugin : IFileReader, IContentAwareFileFormatCapability
 {
-    public VvvPlugin(ITranslationRegistry registry)
+    public VvvPlugin(ITranslationService registry)
     {
         ArgumentNullException.ThrowIfNull(registry);
         registry.RegisterCatalog(new EmbeddedTranslationCatalog(typeof(VvvPlugin).Assembly,
