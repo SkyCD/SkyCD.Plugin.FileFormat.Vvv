@@ -14,7 +14,7 @@ namespace SkyCD.Plugin.FileFormat.Vvv.Tests;
 
 public sealed class VvvDetectionTests
 {
-    private readonly VvvPlugin plugin = new(new RecordingTranslationRegistry());
+    private readonly VvvPlugin plugin = new(new RecordingTranslationService());
 
     private async Task<(IReadOnlyList<CatalogRecord> Rows, VvvImportSummary Summary)> ReadFixtureAsync(string fileName)
     {
