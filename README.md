@@ -105,5 +105,3 @@ From a backup file (`*.vvvbk`):
   The tests read the sample text exports under `tests/SkyCD.Plugin.FileFormat.Vvv.Tests/Fixtures/Vvv`
   and map a backup they assemble in memory, so running them needs neither a VVV installation nor a
   Firebird engine.
-
-Licensed under [MIT](LICENSE). Bundled dependencies retain their own licenses.
