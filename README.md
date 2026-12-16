@@ -6,9 +6,9 @@
 
 # Virtual Volumes View
 
-[Virtual Volumes View](https://www.fsoft.it/VVV/) is a free program that catalogs the files on your
-CDs, DVDs and other removable discs, so you can search what you own without the disc in the drive.
-This plugin lets SkyCD open what that program saved: a plain text export, or a backup file
+[Virtual Volumes View](https://www.fsoft.it/VVV/) (VVV) is a free program that catalogs the files on
+your CDs, DVDs and other removable discs, so you can search what you own without the disc in the
+drive. This plugin lets SkyCD open what VVV saved: a plain text export, or a backup file
 (`*.vvvbk`). Both open read-only, so SkyCD never changes the file you picked and cannot save this
 format back.
 
@@ -40,11 +40,12 @@ Choose **File → Open…** (`Ctrl+O`), set the file type list to **VVV Export (
 **VVV Backup (*.vvvbk)**, and pick a file, for example `my-discs.csv` or `backup.vvvbk`. SkyCD loads
 it as a catalog. The plugin adds no settings page and no window of its own.
 
-Reading a backup file needs one more thing on your computer. The plugin does not ship the database
-engine that opens backups, so put a [Firebird](https://www.firebirdsql.org/) 5 distribution in a
-`firebird/v5` folder next to SkyCD or next to the plugin, in the `SkyCD/firebird/v5` folder inside
-your local application data folder, or point the `SKYCD_FIREBIRD_ENGINE` variable at the folder that
-holds `fbclient.dll` and `plugins/engine13.dll`. Text exports open without any of this.
+Reading a backup file needs one more thing on your computer. VVV writes backups with
+[Firebird](https://www.firebirdsql.org/), a database program, and the plugin does not include its
+engine. Put a Firebird 5 distribution in a `firebird/v5` folder next to SkyCD or next to the plugin,
+in the `SkyCD/firebird/v5` folder inside your local application data folder, or point the
+`SKYCD_FIREBIRD_ENGINE` variable at the folder that holds `fbclient.dll` and
+`plugins/engine13.dll`. Text exports open without any of this.
 
 ## What this plugin supports
 
@@ -79,8 +80,8 @@ From a backup file (`*.vvvbk`):
 - **Old or new backup versions**: only database schema versions 14 to 23 open; anything else reports
   an unsupported version.
 - **Oversized imports**: a backup over 4 GiB, or one holding more than 2,000,000 rows, stops with an
-  error. A folder chain deeper than 256 levels is attached to its disc instead of being followed all
-  the way down.
+  error. A folder chain deeper than 256 levels stops there, and the folder is placed directly under
+  its disc or at the top of the catalog.
 - **Text exports that are not UTF-8**, and files whose columns do not form the six column or seven
   column VVV layout: SkyCD reports that the export does not identify a unique table layout.
 - **Records that cannot be placed**: a text export row with no disc name, no file name, or a size
