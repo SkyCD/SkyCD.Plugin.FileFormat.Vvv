@@ -4,7 +4,7 @@
 [![Downloads](https://img.shields.io/github/downloads/SkyCD/SkyCD.Plugin.FileFormat.Vvv/total?style=flat-square)](https://github.com/SkyCD/SkyCD.Plugin.FileFormat.Vvv/releases)
 [![SkyCD v3.0+](https://img.shields.io/badge/SkyCD-v3.0%2B-blue?style=flat-square)](https://github.com/SkyCD/SkyCD/releases)
 
-# Virtual Volumes View
+# Virtual Volumes View Fileformats (readonly)
 
 [Virtual Volumes View](https://www.fsoft.it/VVV/) (VVV) is a free program that catalogs the files on
 your CDs, DVDs and other removable discs, so you can search what you own without the disc in the
@@ -17,7 +17,7 @@ format back.
 ### From the SkyCD marketplace (recommended)
 
 1. Open SkyCD and go to **Options → Plugins**.
-2. Search for "Virtual Volumes View" in the marketplace and choose **Install**.
+2. Search for "Virtual Volumes View Fileformats (readonly)" in the marketplace and choose **Install**.
 3. SkyCD activates the plugin; restart is not required.
 
 ### Manual installation
