@@ -1,4 +1,6 @@
+using SkyCD.Testing;
 using System.Collections.Generic;
+using SkyCD.SDK.Models;
 using System.Linq;
 using SkyCD.SDK.Capabilities.Catalog;
 using SkyCD.Plugin.FileFormat.Vvv.Exceptions;
@@ -16,12 +18,13 @@ public sealed class VvvDetectionTests
 {
     private readonly VvvPlugin plugin = new(new RecordingTranslationService());
 
-    private async Task<(IReadOnlyList<CatalogRecord> Rows, VvvImportSummary Summary)> ReadFixtureAsync(string fileName)
+    private async Task<(IReadOnlyList<CatalogItem> Rows, VvvImportSummary Summary)> ReadFixtureAsync(string fileName)
     {
         var fixturePath = Path.Combine(AppContext.BaseDirectory, "Fixtures", "Vvv", fileName);
-        var result = plugin.ReadAsync(fixturePath);
-        var rows = await result.Records.ToListAsync();
-        return (rows, Assert.IsType<VvvImportSummary>(result.Metadata["importSummary"]));
+        using var result = new InMemoryCatalogRepository();
+        await plugin.ReadAsync(fixturePath, result);
+        var rows = await result.Items.GetAll().ToListAsync();
+        return (rows, Assert.IsType<VvvImportSummary>(result.Properties["importSummary"]));
     }
 
     [Fact]
@@ -91,7 +94,7 @@ public sealed class VvvDetectionTests
         var (rows, summary) = await ReadFixtureAsync("physical-comma.csv");
 
         Assert.Equal(8, rows.Count);
-        Assert.Equal(2, rows.Count(row => row.Kind == CatalogRecordKind.Media));
+        Assert.Equal(2, rows.Count(row => row.Kind == CatalogItemKind.Media));
         Assert.Equal(VvvExportScope.Physical, summary.Scope);
         Assert.Equal(',', summary.Delimiter);
         Assert.True(summary.HasHeader);
