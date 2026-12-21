@@ -19,7 +19,7 @@
         <AssemblyTitle>Virtual Volumes View Fileformats (readonly)</AssemblyTitle>
     </PropertyGroup>
     <PropertyGroup>
-        <Version>0.1.6</Version>
+        <Version>0.1.7</Version>
         <PackageId>SkyCD.Plugin.FileFormat.Vvv</PackageId>
         <Description>Open Virtual Volumes View CSV or TSV exports and logical backups (.vvvbk) in read-only mode.</Description>
         <PackageReadmeFile>README.md</PackageReadmeFile>
