@@ -1,7 +1,7 @@
 using System;
-using SkyCD.SDK.Models;
+using SkyCD.SDK.Database.Catalog.Items;
 using System.Collections.Generic;
-using SkyCD.SDK.Capabilities.Catalog;
+
 
 namespace SkyCD.Plugin.FileFormat.Vvv.Import;
 
@@ -13,6 +13,6 @@ internal static class VvvRecordProjection
         {
             ParentId = (string?)row["parentId"],
             Size = (long)row["sizeBytes"]!,
-            Properties = new SkyCD.SDK.Properties.PropertiesCollection((IReadOnlyDictionary<string, object?>)row["properties"]!)
+            Properties = new SkyCD.SDK.Database.Catalog.Properties.PropertiesCollection((IReadOnlyDictionary<string, object?>)row["properties"]!)
         };
 }

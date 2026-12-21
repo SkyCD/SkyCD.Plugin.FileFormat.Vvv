@@ -1,7 +1,7 @@
-using SkyCD.SDK.Services;
-using SkyCD.SDK.Models;
 using SkyCD.SDK.Localization;
-using SkyCD.SDK.Capabilities.Catalog;
+using SkyCD.SDK.Database.Catalog;
+using SkyCD.SDK.Database.Catalog.Items;
+
 using System.Runtime.CompilerServices;
 using System.Collections.Generic;
 using System;
@@ -9,7 +9,9 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.FileFormats;
+using SkyCD.SDK.FileFormats;
+using SkyCD.SDK.FileFormats.Detection;
+using SkyCD.SDK.FileFormats.Reading;
 using SkyCD.Plugin.FileFormat.Vvv.Import;
 using SkyCD.Plugin.FileFormat.Vvv.Parsing;
 
@@ -19,7 +21,7 @@ namespace SkyCD.Plugin.FileFormat.Vvv;
 /// File format capability plugin for importing VVV (Virtual Volumes View)
 /// CSV/TSV exports (read-only).
 /// </summary>
-public sealed class VvvPlugin : IFileReader, IContentAwareFileFormatCapability
+public sealed class VvvPlugin : IFileReaderCapability, IContentAwareFileFormatCapability
 {
     public VvvPlugin(ITranslationService registry)
     {
